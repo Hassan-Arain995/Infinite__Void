@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Infinite Void</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#080010">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Infinite Void">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080010;--bg2:#0f0018;--bg3:#160022;
+  --p:#8b2be8;--pg:#b660ff;--pp:#d9a8ff;
+  --t1:#f0e8ff;--t2:#9070c0;--t3:#4a3070;
+  --border:rgba(140,50,230,.18);
+  --card:rgba(18,0,36,.7);
+  --navh:64px;--r:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font-family:'Outfit',sans-serif}
+
+/* custom bg layer */
+#bg-layer{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  transition:opacity .4s;
+}
+#bg-overlay{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:rgba(8,0,16,.62);
+  transition:opacity .4s;
+}
+/* bg glow (shown when no custom bg) */
+#bg-glow{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 55% 35% at 10% 10%,rgba(120,0,200,.12) 0%,transparent 60%),
+  radial-gradient(ellipse 45% 30% at 90% 85%,rgba(160,30,240,.08) 0%,transparent 55%);
+  transition:opacity .4s;
+}
+
+/* stars */
+.stars{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.star{position:absolute;border-radius:50%;background:#fff;animation:tw var(--d) ease-in-out infinite alternate}
+@keyframes tw{from{opacity:var(--a);transform:scale(1)}to{opacity:var(--b);transform:scale(1.6)}}
+
+/* shell */
+#app{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column}
+.pages{flex:1;overflow:hidden;position:relative}
+.page{
+  position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding:14px 14px calc(var(--navh)+20px);
+  opacity:0;transform:translateY(14px);
+  transition:opacity .25s,transform .25s;pointer-events:none;
+  -webkit-overflow-scrolling:touch;
+}
+.page.active{opacity:1;transform:none;pointer-events:all}
+.page::-webkit-scrollbar{width:2px}
+.page::-webkit-scrollbar-thumb{background:var(--p);border-radius:2px}
+
+/* nav */
+.nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;height:var(--navh);
+  background:rgba(8,0,16,.95);backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-around;
+  padding-bottom:env(safe-area-inset-bottom,0px)
+}
+.nb{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  background:none;border:none;color:var(--t3);
+  font-family:'Outfit',sans-serif;font-size:9px;font-weight:600;
+  cursor:pointer;padding:6px 16px;border-radius:10px;
+  transition:color .2s;letter-spacing:.08em;text-transform:uppercase;position:relative
+}
+.nb .ico{font-size:18px;transition:transform .2s;line-height:1.1}
+.nb.active{color:var(--pg)}
+.nb.active .ico{transform:scale(1.15)}
+.nb.active::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:22px;height:2px;border-radius:2px 2px 0 0;
+  background:var(--pg);box-shadow:0 0 10px var(--pg)
+}
+
+/* typography */
+.logo{
+  font-family:'Cinzel Decorative',serif;font-size:21px;font-weight:700;
+  background:linear-gradient(130deg,var(--pg),#ff50ff,var(--p));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 14px rgba(182,96,255,.4))
+}
+.pg-title{
+  font-size:20px;font-weight:700;color:var(--t1);letter-spacing:-.01em
+}
+.sec-lbl{
+  font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--t3);margin-bottom:10px;display:flex;align-items:center;gap:7px
+}
+.sec-lbl::before{content:'';width:12px;height:1px;background:var(--p)}
+
+/* HOME */
+.home-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-top:4px}
+.home-date{font-size:11px;color:var(--t3);font-weight:600;letter-spacing:.07em}
+.hsec{margin-bottom:24px}
+
+/* compact list rows */
+.row{
+  display:flex;align-items:center;gap:11px;padding:9px 11px;margin-bottom:6px;
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  cursor:pointer;transition:all .15s
+}
+.row:active{transform:scale(.983);opacity:.85}
+.row-cover{
+  width:40px;height:52px;border-radius:8px;flex-shrink:0;overflow:hidden;
+  display:flex;align-items:center;justify-content:center
+}
+.row-cover img{width:100%;height:100%;object-fit:cover}
+.row-info{flex:1;min-width:0}
+.row-title{font-size:13px;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.row-sub{font-size:11px;color:var(--t2)}
+.row-badge{
+  font-size:9px;font-weight:700;padding:3px 8px;border-radius:20px;flex-shrink:0;
+  background:var(--p);color:#fff;letter-spacing:.04em
+}
+.empty-msg{color:var(--t3);font-size:12px;padding:6px 4px;line-height:1.8}
+
+/* horizontal scroll row */
+.srow{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.srow::-webkit-scrollbar{display:none}
+.sc{
+  flex-shrink:0;width:100px;border-radius:12px;overflow:hidden;cursor:pointer;
+  border:1px solid var(--border);background:var(--card);transition:transform .15s
+}
+.sc:active{transform:scale(.93)}
+.sc-cover{width:100%;height:130px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.sc-cover img{width:100%;height:100%;object-fit:cover}
+.sc-body{padding:6px 7px 8px}
+.sc-title{font-size:10px;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}
+.sc-ch{font-size:9.5px;color:var(--pg)}
+
+/* LIBRARY */
+.lib-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-top:4px}
+.lib-ct{font-size:11px;color:var(--t3);font-weight:600}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+
+.mcard{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  overflow:hidden;transition:transform .15s;
+}
+.mcard:active{transform:scale(.96)}
+.mcard.done{opacity:.5}
+.mcover{width:100%;aspect-ratio:3/4;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mcover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mbadge{
+  position:absolute;top:6px;right:6px;z-index:2;
+  font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px
+}
+.mbadge-r{background:rgba(0,180,90,.25);border:1px solid rgba(0,220,110,.3);color:#00e07a}
+.mbadge-u{background:rgba(130,40,230,.3);border:1px solid rgba(182,96,255,.3);color:var(--pg)}
+.mbody{padding:8px 9px 10px}
+.mtitle{font-size:11.5px;font-weight:700;color:var(--t1);line-height:1.3;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mday{font-size:9.5px;color:var(--t3);margin-bottom:1px}
+.mch{font-size:11px;color:var(--pg);font-weight:600;margin-bottom:7px}
+.mbtns{display:flex;gap:5px}
+.btn-r{
+  flex:1;padding:6px 2px;
+  background:linear-gradient(135deg,var(--p),#a840f0);
+  border:none;border-radius:8px;color:#fff;
+  font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;
+  cursor:pointer;transition:all .15s
+}
+.btn-r:active{transform:scale(.92);opacity:.8}
+.bic{
+  width:28px;height:28px;border-radius:7px;flex-shrink:0;
+  border:1px solid var(--border);background:rgba(60,0,120,.25);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;cursor:pointer;transition:all .15s;color:var(--t2)
+}
+.bic:active{transform:scale(.88)}
+.bic-d{color:#ff5555;border-color:rgba(255,60,60,.2);background:rgba(255,50,50,.08)}
+
+/* SITES */
+.site-add-box{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:13px;margin-bottom:16px
+}
+.site-add-lbl{font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+.sitem{
+  display:flex;align-items:center;gap:9px;padding:9px 10px;margin-bottom:6px;
+  background:var(--card);border:1px solid var(--border);border-radius:11px
+}
+.sico{
+  width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  background:rgba(90,0,160,.3);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:16px
+}
+.sinf{flex:1;min-width:0}
+.snm{font-size:12.5px;font-weight:700;color:var(--t1);margin-bottom:1px}
+.surl{font-size:9.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sacts{display:flex;gap:3px;flex-shrink:0}
+.sbt{
+  width:26px;height:26px;border-radius:6px;
+  border:1px solid var(--border);background:rgba(60,0,120,.2);
+  color:var(--t2);font-size:12px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s
+}
+.sbt:active{transform:scale(.87)}
+.sbt-o{color:#00cfff;background:rgba(0,160,210,.1)}
+.sbt-d{color:#ff5555;background:rgba(220,50,50,.1)}
+
+/* ADD */
+.add-hdr{padding-top:4px;margin-bottom:20px}
+.add-ttl{font-size:20px;font-weight:700;color:var(--t1);margin-bottom:4px}
+.add-sub{font-size:12px;color:var(--t3)}
+.fg{margin-bottom:14px}
+.flbl{display:block;font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.fi{
+  width:100%;padding:11px 13px;
+  background:rgba(18,0,36,.7);border:1px solid var(--border);
+  border-radius:10px;color:var(--t1);
+  font-family:'Outfit',sans-serif;font-size:13.5px;
+  outline:none;transition:border-color .18s,box-shadow .18s;
+  appearance:none;-webkit-appearance:none
+}
+.fi:focus{border-color:var(--pg);box-shadow:0 0 0 3px rgba(140,50,230,.14)}
+.fi::placeholder{color:var(--t3)}
+select.fi{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234a3070' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;background-size:10px;cursor:pointer
+}
+select.fi option{background:#0f0018;color:var(--t1)}
+.btn-sub{
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,var(--p),#a840f0);
+  border:none;border-radius:12px;color:#fff;
+  font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;
+  cursor:pointer;letter-spacing:.05em;margin-top:6px;
+  box-shadow:0 4px 20px rgba(120,0,200,.38);transition:all .18s
+}
+.btn-sub:active{transform:scale(.97);opacity:.88}
+
+/* bg settings panel */
+#bg-panel{
+  position:fixed;inset:0;z-index:600;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(8px);
+  display:none;align-items:flex-end;justify-content:center;padding:0 0 calc(var(--navh)+12px);
+}
+#bg-panel.on{display:flex}
+.bgpanel-box{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:20px 20px 0 0;padding:20px 18px 24px;
+  width:100%;max-width:480px;
+}
+.bgpanel-ttl{font-size:14px;font-weight:700;color:var(--t1);margin-bottom:4px}
+.bgpanel-sub{font-size:11px;color:var(--t3);margin-bottom:18px}
+.bgpanel-btns{display:flex;flex-direction:column;gap:9px}
+.bgbtn{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;
+  background:rgba(90,0,170,.18);border:1px solid var(--border);
+  border-radius:12px;cursor:pointer;transition:all .15s
+}
+.bgbtn:active{transform:scale(.97);opacity:.8}
+.bgbtn-ico{font-size:22px;flex-shrink:0}
+.bgbtn-inf .bt{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:2px}
+.bgbtn-inf .bs{font-size:11px;color:var(--t3)}
+.bgbtn-cancel{
+  padding:11px;background:rgba(60,0,120,.15);border:1px solid var(--border);
+  border-radius:12px;color:var(--t2);font-family:'Outfit',sans-serif;
+  font-size:13px;font-weight:600;cursor:pointer;margin-top:2px;width:100%
+}
+/* settings gear btn */
+.gear-btn{
+  width:32px;height:32px;border-radius:50%;
+  background:rgba(90,0,170,.22);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;cursor:pointer;transition:all .2s;flex-shrink:0
+}
+.gear-btn:active{transform:scale(.88) rotate(60deg)}
+/* dim range */
+.dim-row{display:flex;align-items:center;gap:10px;padding:8px 0}
+.dim-lbl{font-size:11px;color:var(--t3);flex-shrink:0}
+input[type=range]{flex:1;accent-color:var(--pg);height:3px;cursor:pointer}
+
+#toast{
+  position:fixed;bottom:calc(var(--navh)+16px);left:50%;
+  transform:translateX(-50%) translateY(12px);
+  background:rgba(18,0,36,.97);border:1px solid var(--pg);
+  border-radius:10px;padding:9px 18px;font-size:12.5px;font-weight:600;
+  color:var(--t1);z-index:999;opacity:0;pointer-events:none;
+  transition:all .25s;backdrop-filter:blur(16px);
+  box-shadow:0 4px 20px rgba(140,50,230,.3);white-space:nowrap
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* MODAL */
+#moverlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:20px
+}
+#moverlay.on{display:flex}
+.mbox{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:18px;padding:22px;width:100%;max-width:300px
+}
+.mttl{font-size:15px;font-weight:700;color:var(--t1);margin-bottom:7px}
+.mmsg{font-size:12.5px;color:var(--t2);margin-bottom:18px;line-height:1.5}
+.mbtns{display:flex;gap:9px}
+.mcancel{flex:1;padding:10px;background:rgba(80,0,160,.18);border:1px solid var(--border);border-radius:10px;color:var(--t2);font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+.mok{flex:1;padding:10px;background:rgba(200,40,40,.22);border:1px solid rgba(255,70,70,.3);border-radius:10px;color:#ff5555;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.empty{text-align:center;padding:40px 16px;color:var(--t3)}
+.empty .ei{font-size:42px;margin-bottom:12px}
+.empty p{font-size:12px;line-height:1.7}
+</style>
+</head>
+<body>
+<div id="bg-glow"></div>
+<div id="bg-layer"></div>
+<div id="bg-overlay" style="opacity:0"></div>
+<div class="stars" id="starsLayer"></div>
+<div id="app">
+  <div class="pages">
+
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="home-hdr">
+        <div class="logo">Infinite Void</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="home-date" id="hDate"></div>
+          <button class="gear-btn" onclick="openBgPanel()" title="Wallpaper">🖼️</button>
+        </div>
+      </div>
+      <div class="hsec">
+        <div class="sec-lbl">Today's Updates</div>
+        <div id="todayList"></div>
+      </div>
+      <div class="hsec">
+        <div class="sec-lbl">Continue Reading</div>
+        <div class="srow" id="contRow"></div>
+      </div>
+      <div class="hsec">
+        <div class="sec-lbl">Recently Added</div>
+        <div id="recList"></div>
+      </div>
+    </div>
+
+    <!-- LIBRARY -->
+    <div class="page" id="page-library">
+      <div class="lib-hdr">
+        <div class="pg-title">Library</div>
+        <div class="lib-ct" id="libCt"></div>
+      </div>
+      <div class="mgrid" id="mgrid"></div>
+    </div>
+
+    <!-- SITES -->
+    <div class="page" id="page-sites">
+      <div class="lib-hdr" style="margin-bottom:14px;padding-top:4px">
+        <div class="pg-title">Sites</div>
+      </div>
+      <div class="site-add-box">
+        <div class="site-add-lbl">+ Add new site</div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <input class="fi" id="sn" placeholder="Site name (e.g. MangaDex)">
+          <input class="fi" id="su" placeholder="https://..." type="url">
+          <input class="fi" id="se" placeholder="Emoji (optional, e.g. 📚)">
+        </div>
+        <button class="btn-sub" style="padding:10px;font-size:13px;margin-top:9px" onclick="addSite()">Add Site</button>
+      </div>
+      <div class="sec-lbl">Your Sites</div>
+      <div id="sitesList"></div>
+    </div>
+
+    <!-- ADD -->
+    <div class="page" id="page-add">
+      <div class="add-hdr">
+        <div class="add-ttl">Add to Void</div>
+        <div class="add-sub">Saved locally — free forever</div>
+      </div>
+      <div class="fg"><label class="flbl">Title</label><input class="fi" id="a-t" placeholder="e.g. Solo Leveling"></div>
+      <div class="fg"><label class="flbl">Reading Link</label><input class="fi" id="a-l" type="url" placeholder="https://mangafire.to/..."></div>
+      <div class="fg"><label class="flbl">Cover Image URL <span style="font-weight:400;opacity:.5">(optional)</span></label><input class="fi" id="a-c" type="url" placeholder="https://...cover.jpg"></div>
+      <div class="fg">
+        <label class="flbl">Release Day</label>
+        <select class="fi" id="a-d">
+          <option value="Unknown">Unknown</option>
+          <option value="Monday">Monday</option>
+          <option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option>
+          <option value="Thursday">Thursday</option>
+          <option value="Friday">Friday</option>
+          <option value="Saturday">Saturday</option>
+          <option value="Sunday">Sunday</option>
+        </select>
+      </div>
+      <div class="fg"><label class="flbl">Latest Chapter</label><input class="fi" id="a-ch" placeholder="e.g. Chapter 95"></div>
+      <button class="btn-sub" onclick="addManga()">✦ Add to Void ✦</button>
+      <div style="height:8px"></div>
+    </div>
+
+  </div><!-- /pages -->
+
+  <nav class="nav">
+    <button class="nb active" id="nb-home" onclick="goTo('home',this)"><span class="ico">⌂</span>Home</button>
+    <button class="nb" id="nb-library" onclick="goTo('library',this)"><span class="ico">📚</span>Library</button>
+    <button class="nb" id="nb-sites" onclick="goTo('sites',this)"><span class="ico">🌐</span>Sites</button>
+    <button class="nb" id="nb-add" onclick="goTo('add',this)"><span class="ico">✦</span>Add</button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+<div id="moverlay">
+  <div class="mbox">
+    <div class="mttl" id="mttl">Remove?</div>
+    <div class="mmsg" id="mmsg"></div>
+    <div class="mbtns">
+      <button class="mcancel" onclick="closeM()">Cancel</button>
+      <button class="mok" id="mok">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden file input -->
+<input type="file" id="bg-file-input" accept="image/*" style="display:none" onchange="onBgFileChosen(event)">
+
+<!-- Background Panel -->
+<div id="bg-panel">
+  <div class="bgpanel-box">
+    <div class="bgpanel-ttl">🖼️ Wallpaper</div>
+    <div class="bgpanel-sub">Set a custom background from your gallery</div>
+    <div class="bgpanel-btns">
+      <div class="bgbtn" onclick="pickFromGallery()">
+        <div class="bgbtn-ico">🖼️</div>
+        <div class="bgbtn-inf">
+          <div class="bt">Choose from Gallery</div>
+          <div class="bs">Pick any image from your phone</div>
+        </div>
+      </div>
+      <div id="dim-section" style="display:none">
+        <div class="dim-row">
+          <span class="dim-lbl">Dim</span>
+          <input type="range" id="dim-slider" min="0" max="85" value="60" oninput="updateDim(this.value)">
+          <span class="dim-lbl" id="dim-val">60%</span>
+        </div>
+      </div>
+      <div class="bgbtn" id="remove-bg-btn" style="display:none" onclick="removeBg()">
+        <div class="bgbtn-ico">🗑️</div>
+        <div class="bgbtn-inf">
+          <div class="bt">Remove Wallpaper</div>
+          <div class="bs">Go back to default void theme</div>
+        </div>
+      </div>
+      <button class="bgbtn-cancel" onclick="closeBgPanel()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+
+/* =====================
+   INFINITE VOID v1.1
+===================== */
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+/* ---- Cover generator ---- */
+// Each manga gets a unique generated SVG cover based on title + palette
+const PALETTES=[
+  ['#2a0060','#7a00cc','#c050ff'],
+  ['#002060','#0050cc','#40a0ff'],
+  ['#004040','#009090','#30d0d0'],
+  ['#600030','#cc0060','#ff50a0'],
+  ['#304000','#708000','#b0c020'],
+  ['#402000','#904800','#e08020'],
+  ['#100040','#3010a0','#6040e0'],
+  ['#003020','#007050','#20b090'],
+  ['#400020','#9a0040','#e02060'],
+];
+
+function genCoverSVG(title, idx){
+  const p = PALETTES[idx % PALETTES.length];
+  // Get initials (max 2 chars)
+  const words = title.trim().split(/\s+/).filter(w=>w.length>2);
+  let abbr = words.length>=2
+    ? (words[0][0]+words[1][0]).toUpperCase()
+    : title.slice(0,2).toUpperCase();
+  // Wrap title text (max 2 lines of ~14 chars)
+  const MAX=14, lines=[];
+  let cur='';
+  title.split(' ').forEach(w=>{
+    if((cur+' '+w).trim().length<=MAX) cur=(cur+' '+w).trim();
+    else{if(cur)lines.push(cur);cur=w}
+  });
+  if(cur)lines.push(cur);
+  const L=lines.slice(0,3);
+  const textY=L.length===1?254:L.length===2?248:242;
+
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280" width="200" height="280">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="${p[0]}"/>
+      <stop offset="100%" stop-color="${p[1]}"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${p[2]}" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="${p[2]}" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="280" fill="url(#g)"/>
+  <rect width="200" height="280" fill="url(#g2)"/>
+  <circle cx="100" cy="110" r="55" fill="${p[2]}" fill-opacity="0.06"/>
+  <text x="100" y="126" text-anchor="middle" dominant-baseline="middle"
+    font-family="Georgia,serif" font-size="62" font-weight="bold"
+    fill="${p[2]}" fill-opacity="0.35">${abbr}</text>
+  <rect x="0" y="210" width="200" height="70" fill="rgba(0,0,0,0.45)"/>
+  ${L.map((ln,i)=>`<text x="100" y="${textY+i*16}" text-anchor="middle"
+    font-family="Arial,sans-serif" font-size="11" font-weight="600"
+    fill="rgba(255,255,255,0.88)">${escX(ln)}</text>`).join('')}
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function escX(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+/* ---- DATA ---- */
+const DEF_MANGA=[
+  {id:1,  title:"Shut Up Evil Dragon",                             link:"https://manhwazone.com/series/shut-up-evil-dragon-i-dont-want-to-raise-a-child-with-you-anymore-l6e61", cover:"", day:"Monday",    ch:"Chapter 94", read:false, at:Date.now()-9*864e5, pi:0},
+  {id:2,  title:"My Fake Girlfriends Are Using Me As A Shield",    link:"https://manhuaus.com/manga/my-fake-girlfriends-are-using-me-as-a-shield/chapter-7/",                  cover:"", day:"Wednesday", ch:"Chapter 7",  read:false, at:Date.now()-8*864e5, pi:1},
+  {id:3,  title:"I Got Married To The Girl I Hate Most In Class",  link:"https://www.manganato.gg/manga/i-got-married-to-the-girl-i-hate-most-in-class/chapter-48-1",          cover:"", day:"Friday",    ch:"Chapter 48", read:false, at:Date.now()-7*864e5, pi:2},
+  {id:4,  title:"That Girl Is Cute But Dangerous",                 link:"https://mangafire.to/read/that-girl-is-cute-but-dangerouss.7jn66/en/chapter-1",                        cover:"", day:"Tuesday",   ch:"Chapter 1",  read:false, at:Date.now()-6*864e5, pi:3},
+  {id:5,  title:"Houkago Famiresu de Class no Ano Ko to",          link:"https://mangafire.to/read/houkago-famiresu-de-class-no-ano-ko-to.wqqmo/en/chapter-12",                 cover:"", day:"Saturday",  ch:"Chapter 12", read:false, at:Date.now()-5*864e5, pi:4},
+  {id:6,  title:"Primordial Ten Fiends",                           link:"https://mangafire.to/manga/primordial-ten-fiends-others-tame-beasts-i-tame-beast-girls.x11xq",         cover:"", day:"Thursday",  ch:"Chapter 1",  read:false, at:Date.now()-4*864e5, pi:5},
+  {id:7,  title:"Yuusha Party ni Kawaii Ko ga Ita",                link:"https://comix.to/title/9er0-yuusha-party-ni-kawaii-ko-ga-ita-no-de-kokuhaku-shite-mita",               cover:"", day:"Wednesday", ch:"Chapter 1",  read:false, at:Date.now()-3*864e5, pi:6},
+  {id:8,  title:"Muboubi Kawaii Pajama Bishoujo",                  link:"https://mangafire.to/manga/muboubi-kawaii-pajama-sugata-no-bishoujo-to-heya-de-futarikiri.kx1n6",      cover:"", day:"Sunday",    ch:"Chapter 1",  read:false, at:Date.now()-2*864e5, pi:7},
+  {id:9,  title:"When I Brought A Lost Girl Home",                 link:"https://www.manganato.gg/manga/when-i-brought-a-lost-girl-home-the-most-beautiful-girl-in-my-grade-came-out-the-front-door", cover:"", day:"Monday", ch:"Chapter 1", read:false, at:Date.now()-864e5, pi:8},
+];
+const DEF_SITES=[
+  {id:1,name:"MangaFire", url:"https://mangafire.to",   emoji:"🔥"},
+  {id:2,name:"Comix",     url:"https://comix.to",       emoji:"📖"},
+  {id:3,name:"Manganato", url:"https://www.manganato.gg",emoji:"📗"},
+  {id:4,name:"ManhuaUS",  url:"https://manhuaus.com",   emoji:"🇺🇸"},
+  {id:5,name:"ManhwaZone",url:"https://manhwazone.com", emoji:"🌏"},
+  {id:6,name:"KingOfShojo",url:"https://kingofshojo.com",emoji:"👑"},
+  {id:7,name:"Lolobun",   url:"https://www.lolobun.com", emoji:"🐰"},
+];
+
+function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
+function sv(k,v){localStorage.setItem(k,JSON.stringify(v))}
+
+let ML=ld('iv2_manga',DEF_MANGA);
+let SL=ld('iv2_sites',DEF_SITES);
+let _pi=ld('iv2_pi',9); // palette index counter
+
+// Migrate old data if needed
+ML.forEach(m=>{if(m.pi===undefined)m.pi=Math.floor(Math.random()*9)});
+
+/* ---- Cover src ---- */
+function coverSrc(m){
+  if(m.cover && m.cover.trim()) return m.cover.trim();
+  return genCoverSVG(m.title, m.pi??0);
+}
+
+/* ---- STARS ---- */
+function initStars(){
+  const L=document.getElementById('starsLayer');
+  for(let i=0;i<90;i++){
+    const s=document.createElement('div'); s.className='star';
+    const sz=Math.random()*2+.3;
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${sz}px;height:${sz}px;--d:${2+Math.random()*4}s;--a:${.06+Math.random()*.25};--b:${.4+Math.random()*.6};animation-delay:${Math.random()*6}s`;
+    L.appendChild(s);
+  }
+}
+
+/* ---- NAV ---- */
+function goTo(page,btn){
+  document.querySelector('.page.active')?.classList.remove('active');
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ({home:renderHome,library:renderLibrary,sites:renderSites})[page]?.();
+}
+
+/* ---- HOME ---- */
+function renderHome(){
+  const now=new Date();
+  const td=DAYS[now.getDay()];
+  document.getElementById('hDate').textContent=now.toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'});
+
+  // Today
+  const tdy=ML.filter(m=>m.day===td);
+  document.getElementById('todayList').innerHTML=tdy.length
+    ?tdy.map(m=>`<div class="row" onclick="openManga(${m.id})">
+        <div class="row-cover"><img src="${coverSrc(m)}" loading="lazy" alt="${m.title}"></div>
+        <div class="row-info"><div class="row-title">${m.title}</div><div class="row-sub">${m.ch}</div></div>
+        <div class="row-badge">TODAY</div></div>`).join('')
+    :`<p class="empty-msg">No releases today 🌌<br>Enjoy the void.</p>`;
+
+  // Continue reading
+  const unread=ML.filter(m=>!m.read);
+  document.getElementById('contRow').innerHTML=unread.length
+    ?unread.slice(0,12).map(m=>`<div class="sc" onclick="openManga(${m.id})">
+        <div class="sc-cover"><img src="${coverSrc(m)}" loading="lazy" alt="${m.title}"></div>
+        <div class="sc-body"><div class="sc-title">${m.title}</div><div class="sc-ch">${m.ch}</div></div>
+      </div>`).join('')
+    :`<p class="empty-msg">All caught up ✅</p>`;
+
+  // Recent
+  const rec=[...ML].sort((a,b)=>b.at-a.at).slice(0,5);
+  document.getElementById('recList').innerHTML=rec.map(m=>`
+    <div class="row" onclick="openManga(${m.id})">
+      <div class="row-cover"><img src="${coverSrc(m)}" loading="lazy" alt="${m.title}"></div>
+      <div class="row-info"><div class="row-title">${m.title}</div><div class="row-sub">${m.ch} · ${m.day}</div></div>
+      ${m.read?`<div class="row-badge" style="background:rgba(0,170,80,.28);border:1px solid rgba(0,210,100,.3);color:#00e07a">✅</div>`:''}
+    </div>`).join('');
+}
+
+/* ---- LIBRARY ---- */
+function renderLibrary(){
+  document.getElementById('libCt').textContent=`${ML.length} series`;
+  const g=document.getElementById('mgrid');
+  if(!ML.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="ei">📚</div><p>No manga yet.<br>Add some!</p></div>`;return}
+  g.innerHTML=ML.map(m=>`
+    <div class="mcard ${m.read?'done':''}">
+      <div class="mcover">
+        <img src="${coverSrc(m)}" loading="lazy" alt="${m.title}">
+        <div class="mbadge ${m.read?'mbadge-r':'mbadge-u'}">${m.read?'✅':'📖'}</div>
+      </div>
+      <div class="mbody">
+        <div class="mtitle">${m.title}</div>
+        <div class="mday">📅 ${m.day}</div>
+        <div class="mch">${m.ch}</div>
+        <div class="mbtns">
+          <button class="btn-r" onclick="openManga(${m.id})">▶ Read</button>
+          <button class="bic" onclick="toggleRead(${m.id})" title="Toggle">${m.read?'↺':'✓'}</button>
+          <button class="bic bic-d" onclick="confirmDel(${m.id})" title="Remove">✕</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+/* ---- SITES ---- */
+function renderSites(){
+  const el=document.getElementById('sitesList');
+  if(!SL.length){el.innerHTML=`<div class="empty"><div class="ei">🌐</div><p>No sites added.</p></div>`;return}
+  el.innerHTML=SL.map((s,i)=>`
+    <div class="sitem">
+      <div class="sico">${s.emoji||'🌐'}</div>
+      <div class="sinf"><div class="snm">${s.name}</div><div class="surl">${s.url}</div></div>
+      <div class="sacts">
+        ${i>0?`<button class="sbt" onclick="mvSite(${i},-1)">↑</button>`:''}
+        ${i<SL.length-1?`<button class="sbt" onclick="mvSite(${i},1)">↓</button>`:''}
+        <button class="sbt sbt-o" onclick="window.open('${s.url}','_blank')">↗</button>
+        <button class="sbt sbt-d" onclick="rmSite(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function addSite(){
+  const nm=document.getElementById('sn').value.trim();
+  const ur=document.getElementById('su').value.trim();
+  const em=document.getElementById('se').value.trim()||'🌐';
+  if(!nm){toast('Enter a site name');return}
+  if(!ur.startsWith('http')){toast('Enter a valid URL (https://...)');return}
+  SL.push({id:Date.now(),name:nm,url:ur,emoji:em});
+  sv('iv2_sites',SL);
+  ['sn','su','se'].forEach(id=>document.getElementById(id).value='');
+  renderSites();toast('✦ Site added!');
+}
+function mvSite(i,d){const j=i+d;if(j<0||j>=SL.length)return;[SL[i],SL[j]]=[SL[j],SL[i]];sv('iv2_sites',SL);renderSites()}
+function rmSite(i){SL.splice(i,1);sv('iv2_sites',SL);renderSites();toast('Site removed')}
+
+/* ---- MANGA ACTIONS ---- */
+function openManga(id){const m=ML.find(x=>x.id===id);if(m)window.open(m.link,'_blank')}
+function toggleRead(id){
+  const m=ML.find(x=>x.id===id);if(!m)return;
+  m.read=!m.read;sv('iv2_manga',ML);renderLibrary();
+  toast(m.read?'✅ Marked as read':'📖 Continue reading');
+}
+function confirmDel(id){
+  const m=ML.find(x=>x.id===id);if(!m)return;
+  document.getElementById('mmsg').textContent=`"${m.title}" will be removed.`;
+  document.getElementById('mok').onclick=()=>{delManga(id);closeM()};
+  document.getElementById('moverlay').classList.add('on');
+}
+function delManga(id){ML=ML.filter(x=>x.id!==id);sv('iv2_manga',ML);renderLibrary();toast('Removed')}
+function closeM(){document.getElementById('moverlay').classList.remove('on')}
+
+function addManga(){
+  const t=document.getElementById('a-t').value.trim();
+  const l=document.getElementById('a-l').value.trim();
+  const c=document.getElementById('a-c').value.trim();
+  const d=document.getElementById('a-d').value;
+  const ch=document.getElementById('a-ch').value.trim()||'Chapter 1';
+  if(!t){toast('Enter a title');return}
+  if(!l){toast('Enter a reading link');return}
+  _pi=(_pi+1)%9;sv('iv2_pi',_pi);
+  const m={id:Date.now(),title:t,link:l,cover:c,day:d,ch:ch,read:false,at:Date.now(),pi:_pi};
+  ML.unshift(m);sv('iv2_manga',ML);
+  ['a-t','a-l','a-c','a-ch'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('a-d').value='Unknown';
+  toast('✦ Added to the Void!');
+  setTimeout(()=>goTo('library',document.getElementById('nb-library')),400);
+}
+
+/* ---- TOAST ---- */
+let _tt;
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('on'),2400);
+}
+
+/* ---- BACKGROUND WALLPAPER ---- */
+function openBgPanel(){
+  const hasBg=!!localStorage.getItem('iv2_bg_data');
+  document.getElementById('remove-bg-btn').style.display=hasBg?'flex':'none';
+  document.getElementById('dim-section').style.display=hasBg?'block':'none';
+  document.getElementById('bg-panel').classList.add('on');
+}
+function closeBgPanel(){document.getElementById('bg-panel').classList.remove('on')}
+
+function pickFromGallery(){
+  document.getElementById('bg-file-input').click();
+}
+
+function onBgFileChosen(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  closeBgPanel();
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    const dataUrl=ev.target.result;
+    try{
+      localStorage.setItem('iv2_bg_data',dataUrl);
+    }catch(err){
+      // If image too large for localStorage, warn user
+      toast('⚠️ Image too large — try a smaller one');
+      return;
+    }
+    applyBg(dataUrl, parseInt(localStorage.getItem('iv2_bg_dim')||'60'));
+    toast('✦ Wallpaper set!');
+  };
+  reader.readAsDataURL(file);
+  e.target.value=''; // reset so same file can be picked again
+}
+
+function updateDim(val){
+  document.getElementById('dim-val').textContent=val+'%';
+  localStorage.setItem('iv2_bg_dim',val);
+  document.getElementById('bg-overlay').style.opacity=(val/100).toFixed(2);
+}
+
+function applyBg(dataUrl, dim){
+  const layer=document.getElementById('bg-layer');
+  const overlay=document.getElementById('bg-overlay');
+  const glow=document.getElementById('bg-glow');
+  const stars=document.getElementById('starsLayer');
+  // Set dim slider
+  const dimVal=dim??parseInt(localStorage.getItem('iv2_bg_dim')||'60');
+  document.getElementById('dim-slider').value=dimVal;
+  document.getElementById('dim-val').textContent=dimVal+'%';
+  layer.style.backgroundImage=`url(${dataUrl})`;
+  overlay.style.opacity=(dimVal/100).toFixed(2);
+  // Fade out glow & stars (they look weird over real wallpaper)
+  glow.style.opacity='0';
+  stars.style.opacity='0.3';
+  document.getElementById('dim-section').style.display='block';
+}
+
+function removeBg(){
+  localStorage.removeItem('iv2_bg_data');
+  localStorage.removeItem('iv2_bg_dim');
+  document.getElementById('bg-layer').style.backgroundImage='';
+  document.getElementById('bg-overlay').style.opacity='0';
+  document.getElementById('bg-glow').style.opacity='1';
+  document.getElementById('starsLayer').style.opacity='1';
+  closeBgPanel();
+  toast('Wallpaper removed');
+}
+
+function initBg(){
+  const saved=localStorage.getItem('iv2_bg_data');
+  if(saved) applyBg(saved, parseInt(localStorage.getItem('iv2_bg_dim')||'60'));
+}
+
+// Close panel on overlay click
+document.getElementById('bg-panel').addEventListener('click',function(e){if(e.target===this)closeBgPanel()});
+
+/* ---- INIT ---- */
+initStars();
+initBg();
+renderHome();
+document.getElementById('moverlay').addEventListener('click',function(e){if(e.target===this)closeM()});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
